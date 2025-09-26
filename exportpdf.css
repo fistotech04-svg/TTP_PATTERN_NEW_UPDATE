@@ -48,7 +48,7 @@
   background-color: rgb(0, 0, 0);
 }
 .nav_logo {
-  height: 10vh;
+  height: 4vh;
 }
 .export_btn {
   border: none;
@@ -86,12 +86,13 @@
 
 .model_view {
   height: 100%;
-  width: 50%;
+  width: 60%;
+  background-color: rgb(216, 216, 216);
 }
 .model_angle{
-  width: 20%;
+  width: 10%;
   height: 100%;
-  /* background-color: #0056b3; */
+  /* background-color: #c2d8ef; */
 }
 .model_models{
   width: 30%;
@@ -102,20 +103,21 @@
   height: 40%;
   display: flex;
 }
-.model_input{
+/* .model_input{
   height: 100%;
   width: 25%;
-  /* background-color: gray; */
-}
+} */
 .export_logo{
   height: 100%;
   width: 20%;
   /* background-color: orange; */
 }
 .model_renders{
-  width: 55%;
+  width: 60%;
   height: 100%;
   /* background-color: purple; */
+  overflow: hidden; /* Prevent content from overflowing the container */
+  box-sizing: border-box;
 }
 
 #modelViewer {
@@ -123,10 +125,13 @@
   width: 100%;
 }
 .model_input {
-  background-color: rgb(214, 214, 214);
-  padding: 10px;
+  background-color: rgb(255, 255, 255);
+  border: 1px solid rgb(227, 227, 227);
+  padding: 8px;
   display: flex;
-  height: 92%;
+  /* align-items: center; */
+  height: 93%;
+  width: 20%;
   border-radius: 7px;
   font-family: "Roboto", sans-serif;
   overflow-y: auto;
@@ -144,18 +149,29 @@
   box-sizing: border-box;
 }
 
+.file-upload{
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  transition: border-color 0.3s ease;
+  width: 100%;
+  box-sizing: border-box;
+  align-self: flex-end;
+  cursor: pointer;
+  background-color: #fbd238;
+}
+
 .model_input input[type="text"]:focus {
   border-color: #3f51b5;
   outline: none;
 }
 
 .model_input input[type="file"] {
-  font-size: 0.9rem;
-  background-color: #fff;
+  padding: 0.6rem 0.8rem;
   border: 1px solid #ccc;
-  padding: 0.4rem;
   border-radius: 6px;
-  cursor: pointer;
+  font-size: 0.95rem;
   transition: border-color 0.3s ease;
   width: 100%;
   box-sizing: border-box;
@@ -174,7 +190,7 @@
 
 .input-row {
   display: flex;
-  gap: 15px;
+  gap: 8px;
   align-items: center;
   margin-bottom: 8px;
   flex-wrap: wrap;
@@ -183,7 +199,7 @@
 .color-control {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .color-control label {
@@ -208,14 +224,15 @@
 }
 
 .input-section {
-  border: 1px solid #e0e0e0;
+  /* border: 1px solid #e0e0e0; */
   border-radius: 8px;
   padding: 10px;
-  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  /* background: #fafafa; */
 }
 
 .input-section h4 {
-  margin: 0 0 12px 0;
   color: #333;
   font-size: 1rem;
   border-bottom: 2px solid #fbd238;
@@ -225,7 +242,7 @@
 
 .render_btn {
   border: none;
-  padding: 12px 24px;
+  padding: 8px 8px;
   border-radius: 7px;
   background-color: #28a745;
   cursor: pointer;
@@ -234,7 +251,6 @@
   font-size: 16px;
   font-weight: 500;
   color: white;
-  width: 100%;
   margin-top: 10px;
 }
 
@@ -306,11 +322,14 @@
 }
 
 .render_models {
-  padding: 7px 0;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   background-color: var(--primary-color);
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden; /* Prevent overflow from render_models container */
 }
 
 .render_models h4 {
@@ -348,25 +367,66 @@
   background-color: #545b62;
 }
 
+#clearAllBtn{
+  border: none;
+  background-color: red;
+  margin-left: 20px;
+  padding: 8px;
+  border-radius: 7px;
+  color: white;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 #renderedImages {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
   gap: 16px;
-  justify-content: center;
   padding: 10px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 100%; /* Ensure it doesn't exceed parent width */
+  box-sizing: border-box;
+  /* Custom scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: #ccc #f0f0f0;
+}
+
+#renderedImages::-webkit-scrollbar {
+  height: 8px;
+}
+
+#renderedImages::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 4px;
+}
+
+#renderedImages::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 4px;
+}
+
+#renderedImages::-webkit-scrollbar-thumb:hover {
+  background: #999;
 }
 
 .rendered-card {
+  flex: 0 0 auto;
+  width: 200px;
+  min-width: 200px; /* Ensure minimum width is maintained */
+  max-width: 200px; /* Prevent cards from growing */
+  box-sizing: border-box;
+  cursor: pointer;
   border: 3px solid #ddd;
   border-radius: 20px;
-  width: 250px;
   box-shadow: 0 8px 32px rgba(150, 50, 65, 0.11);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 28px 0 18px 0;
-  margin: 5px 14px;
-  cursor: pointer;
   transition: all 0.3s ease;
   position: relative;
 }
@@ -385,8 +445,8 @@
   position: absolute;
   top: 10px;
   right: 10px;
-  width: 20px;
-  height: 20px;
+  width: 15px;
+  height: 15px;
   cursor: pointer;
 }
 
@@ -398,8 +458,8 @@
   color: white;
   border: none;
   border-radius: 50%;
-  width: 25px;
-  height: 25px;
+  width: 17px;
+  height: 17px;
   cursor: pointer;
   font-size: 12px;
   display: flex;
@@ -413,7 +473,7 @@
 }
 
 .rendered-card .option-theme {
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 400;
   margin-bottom: 7px;
   color: #212529;
@@ -421,8 +481,8 @@
 }
 
 .rendered-card model-viewer {
-  width: 200px;
-  height: 200px;
+  width: 150px;
+  height: 150px;
   pointer-events: none;
 }
 
@@ -448,4 +508,46 @@
   margin-bottom: 10px;
   color: #666;
   font-size: 14px;
+}
+.logos{
+  height: 60%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#logoSelection{
+  display: flex; 
+  /* justify-content: center; */
+  align-items: center;
+  gap: 10px; 
+  /* flex-direction: column; */
+  /* align-items: center; */
+  justify-self: center;
+}
+
+.selectable-logo{
+  padding: 3px;
+  border: 2px solid black;
+}
+
+.selectable-logo.selected {
+  border: 2px solid green;
+}
+
+.angle-models{
+  /* height: 80%; */
+}
+
+#angleCardContainer{
+  display: flex; 
+ flex-direction: column;
+  gap: 10px; 
+  margin-top: 15px;
+}
+
+#modelcardContainer {
+  display: flex;
+  flex-wrap: wrap;     /* 🔥 allow wrapping */
+  gap: 10px;           /* spacing between cards */
+  justify-content: flex-start;
 }

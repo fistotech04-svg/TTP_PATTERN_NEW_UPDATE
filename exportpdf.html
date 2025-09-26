@@ -50,56 +50,83 @@
               disable-pan
               ar
               interaction-prompt="none"
-              camera-orbit="-540.9deg 84.49deg 0.4649m"
-              field-of-view="45deg"
+              field-of-view="35deg"
             >
             </model-viewer>
           </div>
-          <div class="model_angle"></div>
-          <div class="model_models"></div>
-        </div>
-        <div class="export_inputs">
-          <div class="model_input">
-            <div class="input-section">
-              <h4>Create New Option</h4>
-              <div class="input-group">
-                <input
-                  type="text"
-                  id="textureTitle"
-                  placeholder="Enter Theme Name"
-                />
-                <input
-                  type="file"
-                  name="texture"
-                  id="textureFile"
-                  accept="image/*"
-                />
-              </div>
-              <div class="input-row">
-                <div class="color-control">
-                  <label for="topColor">Lid Color:</label>
-                  <input type="color" id="topColor" value="#ffffff" />
-                </div>
-                <div class="color-control">
-                  <label for="bgColor">BG Color:</label>
-                  <input type="color" id="bgColor" value="#f5d2da" />
-                </div>
-              </div>
-              <button class="render_btn" id="renderBtn" disabled>
-                Render Model
-              </button>
+          <div class="model_angle">
+            <p style="text-align: center; margin: 10px 0; font-weight: bold;">Angles</p>
+            <div class="angle-models">
+              <div id="angleCardContainer"></div>
             </div>
           </div>
+          <div class="model_models">
+            <p style="text-align: center; margin: 10px 0; font-weight: bold;">Model List</p>
+            <div id="modelcardContainer"></div>
+          </div>
+        </div>
+        <div class="export_inputs">
           <div class="export_logo">
             <div class="custom-logo-upload">
               <h4>Upload Custom Logo</h4>
               <input type="file" id="customLogoInput" accept="image/*" />
-              <img
+              <div class="logos">
+                <img
                 id="customLogoPreview"
                 alt="Custom Logo Preview"
                 style="max-width: 150px; margin-top: 10px; display: none"
               />
+              
+              </div>
             </div>
+          </div>
+          <div class="model_input">
+            <div class="input-section">
+              <div style="display: flex; align-items: center; justify-content: space-between;"><h4>Create New Option</h4><button class="render_btn" id="renderBtn" disabled>
+                Add
+              </button></div>
+              <div class="input-group">
+                <div style="display: flex; gap:5px;">
+                  <label for="textureTitle">Texture Name <span style="color: red;">*</span>
+                   <input
+                    type="text"
+                    id="textureTitle"
+                    placeholder="Enter Theme Name"
+                    />
+                  </label>
+                
+                <label for="textureFile" style="display: flex; align-items: end;">
+                  <input
+                  type="file"
+                  name="texture"
+                  id="textureFile"
+                  accept="image/*"
+                  style="display: none;"
+                  />
+                  <label for="textureFile" class="file-upload">Upload</label>
+                </label>
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="color-control">
+                <label for="topColor">Lid Color:</label>
+                <input type="color" id="topColor" value="#ffffff" style="visibility:hidden;width:0;height:0;" />
+                <img id="topColorImg" src="./assets/pngwing.png" style="width:35px;height:35px;cursor:pointer;" />
+              </div>
+              <div class="color-control">
+                <label for="bgColor">BG Color:</label>
+                <input type="color" id="bgColor" value="#f5d2da" style="visibility:hidden;width:0;height:0;" />
+                <img id="bgColorImg" src="./assets/pngwing.png" style="width:35px;height:35px;cursor:pointer;" />
+              </div>
+              </div>
+              <p style="text-align: center; margin-bottom: 10px; font-weight: bold;">Select logo on PDF</p>
+              <div id="logoSelection">
+                <img src="./assets/Logo/terratechpacks.png" alt="Logo 1" class="selectable-logo" style="width: 80px; cursor: pointer;" />
+                <img src="./assets/Logo/terratechpacks_white.png" alt="Logo 2" class="selectable-logo" style="width: 80px; cursor: pointer;" />
+                <img src="./assets/Logo/white.png" alt="Logo 3" class="selectable-logo" style="width: 80px; cursor: pointer;" />
+              </div>
+            </div>
+            
           </div>
           <div class="model_renders">
             <div class="render_models">
@@ -107,16 +134,13 @@
                 <h4 style="position: absolute; text-align: center; width: 100%">
                   Rendered Models
                 </h4>
-                <div
-                  class="selection-controls"
-                  style="position: absolute; right: 0; top: 0"
-                >
-                  <button class="select-btn" id="selectAllBtn">
+                <div style="position: absolute; right: 0; top: 0;">
+                  <label>
+                    <input type="checkbox" id="selectAllToggle" checked />
                     Select All
-                  </button>
-                  <button class="select-btn secondary" id="deselectAllBtn">
-                    Deselect All
-                  </button>
+                  </label>
+                  <!-- Clear All Button -->
+                  <button id="clearAllBtn">Clear All</button>
                 </div>
               </div>
               <div id="renderedImages"></div>

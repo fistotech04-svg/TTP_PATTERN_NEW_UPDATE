@@ -482,7 +482,14 @@ async function initCategoryAccordion() {
 
     const header = document.createElement("div");
     header.className = "accordion-header";
-    header.innerHTML = `<span><img src={${baseurl+cat.logo_url}} style={height:20px;width:20px;}/> ${cat.category}</span><i class="fa-solid fa-angle-down drop"></i>`;
+    
+    // Fix logo image source and style
+    header.innerHTML = `
+      <span>
+        <img src="${baseurl + cat.logo_url}" style="height:20px;width:20px;"/> ${cat.category}
+      </span>
+      <i class="fa-solid fa-angle-down drop"></i>
+    `;
 
     const content = document.createElement("div");
     content.className = "accordion-content patternContainer";
@@ -902,6 +909,10 @@ if (logoInput) {
   });
 }
 
+const modelContainer = document.getElementById('modelcontainer');
+modelContainer.style.backgroundColor = 'pink';
+
+
 // Elements
 const mainbg = document.getElementById("modelcontainer");
 const modalContent = document.querySelector(".modal-content");
@@ -939,7 +950,7 @@ function updatePickrBorderColor(hexColor) {
 const pickr = Pickr.create({
   el: "#bgColorPicker",
   theme: "nano",
-  // default: "#6dffcaff",
+  default: "#fbb4ffff",
   components: {
     preview: true,
     opacity: true,

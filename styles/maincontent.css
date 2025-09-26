@@ -24,8 +24,9 @@
 }
 .model {
   height: 90%;
-  /* background-color: #e1efb5; */
+  background-color: #e1efb5;
 }
+
 .model_view {
     /* background-color: red; */
   height: 90%;

@@ -8,8 +8,8 @@ window.addEventListener("DOMContentLoaded", () => {
         const modelbg = document.getElementById("modelview");
         const renderBtn = document.getElementById("renderBtn");
         const exportBtn = document.getElementById("export_btn");
-        const selectAllBtn = document.getElementById("selectAllBtn");
-        const deselectAllBtn = document.getElementById("deselectAllBtn");
+        // const selectAllBtn = document.getElementById("selectAllBtn");
+        // const deselectAllBtn = document.getElementById("deselectAllBtn");
         // const selectionInfo = document.getElementById("selectionInfo");
         const customLogoInput = document.getElementById("customLogoInput");
         const customLogoPreview = document.getElementById("customLogoPreview");
@@ -21,12 +21,129 @@ window.addEventListener("DOMContentLoaded", () => {
         let renderedModels = [];
         let cardCounter = 1;
 
+        // Scroll rotation variables
+        let baseRotationY = -540.9; // Base Y rotation from original camera-orbit
+        let currentScrollRotation = 0;
+        let isScrolling = false;
+        let scrollTimeout;
+
         let originalBottomTexture = null;
 
         modelViewer.addEventListener("load", () => {
           const bottomMat = modelViewer.model?.materials?.find(m => m.name === materialName);
           if (bottomMat) {
             originalBottomTexture = bottomMat.pbrMetallicRoughness.baseColorTexture?.texture || null;
+          }
+        });
+
+        // --- Scroll to rotate functionality ---
+        function updateModelRotation(rotationY) {
+          // Update main model viewer
+          modelViewer.setAttribute("camera-orbit", `${rotationY}deg 84.49deg 0.4649m`);
+          
+          // Update all rendered model cards
+          const allCardViewers = document.querySelectorAll(".rendered-card model-viewer");
+          allCardViewers.forEach(viewer => {
+            viewer.setAttribute("camera-orbit", `${rotationY}deg 84.49deg 0.4649m`);
+          });
+        }
+
+        function handleScroll(event) {
+          event.preventDefault();
+          
+          // Calculate rotation based on scroll delta
+          const scrollSensitivity = 0.5;
+          const rotationDelta = event.deltaX * scrollSensitivity;
+          
+          currentScrollRotation += rotationDelta;
+          const finalRotationY = baseRotationY + currentScrollRotation;
+          
+          updateModelRotation(finalRotationY);
+          
+          // Visual feedback during scrolling
+          if (!isScrolling) {
+            isScrolling = true;
+            document.body.style.cursor = "grabbing";
+          }
+          
+          // Clear existing timeout and set new one
+          clearTimeout(scrollTimeout);
+          scrollTimeout = setTimeout(() => {
+            isScrolling = false;
+            document.body.style.cursor = "default";
+          }, 150);
+        }
+
+        // Add scroll listeners to main model viewer and rendered images container
+        modelViewer.addEventListener("wheel", handleScroll, { passive: false });
+        renderedImages.addEventListener("wheel", handleScroll, { passive: false });
+
+        // Touch/drag support for mobile
+        let isDragging = false;
+        let lastTouchX = 0;
+
+        function handleTouchStart(event) {
+          isDragging = true;
+          lastTouchX = event.touches[0].clientX;
+          document.body.style.cursor = "grabbing";
+        }
+
+        function handleTouchMove(event) {
+          if (!isDragging) return;
+          event.preventDefault();
+          
+          const currentTouchX = event.touches[0].clientX;
+          const deltaX = currentTouchX - lastTouchX;
+          lastTouchX = currentTouchX;
+          
+          const touchSensitivity = 0.3;
+          const rotationDelta = deltaX * touchSensitivity;
+          
+          currentScrollRotation += rotationDelta;
+          const finalRotationY = baseRotationY + currentScrollRotation;
+          
+          updateModelRotation(finalRotationY);
+        }
+
+        function handleTouchEnd() {
+          isDragging = false;
+          document.body.style.cursor = "default";
+        }
+
+        // Add touch listeners
+        modelViewer.addEventListener("touchstart", handleTouchStart, { passive: false });
+        modelViewer.addEventListener("touchmove", handleTouchMove, { passive: false });
+        modelViewer.addEventListener("touchend", handleTouchEnd);
+        
+        renderedImages.addEventListener("touchstart", handleTouchStart, { passive: false });
+        renderedImages.addEventListener("touchmove", handleTouchMove, { passive: false });
+        renderedImages.addEventListener("touchend", handleTouchEnd);
+
+        // Keyboard controls for rotation
+        document.addEventListener("keydown", (event) => {
+          if (event.target.tagName === "INPUT") return; // Don't interfere with form inputs
+          
+          let rotationStep = 0;
+          switch(event.key) {
+            case "ArrowLeft":
+              rotationStep = -10;
+              break;
+            case "ArrowRight":
+              rotationStep = 10;
+              break;
+            case "r":
+            case "R":
+              // Reset rotation
+              currentScrollRotation = 0;
+              updateModelRotation(baseRotationY);
+              return;
+          }
+          
+          if (rotationStep !== 0) {
+            event.preventDefault();
+            currentScrollRotation += rotationStep;
+            const finalRotationY = baseRotationY + currentScrollRotation;
+            updateModelRotation(finalRotationY);
           }
         });
 
@@ -140,8 +257,8 @@ window.addEventListener("DOMContentLoaded", () => {
           reader.readAsDataURL(file);
         }
 
-        // Create rendered card
-        function createRenderedCard(textureDataURL, title, topMaterialColor, backgroundColor) {
+        // Create rendered card with current rotation
+        function createRenderedCard(textureDataURL, title, topMaterialColor, backgroundColor, modelSrcForCard) {
           const card = document.createElement("div");
           card.className = "rendered-card";
           card.style.backgroundColor = backgroundColor;
@@ -150,6 +267,8 @@ window.addEventListener("DOMContentLoaded", () => {
           card.dataset.title = title;
           card.dataset.topMaterialColor = topMaterialColor;
           card.dataset.backgroundColor = backgroundColor;
+          card.dataset.modelSrc = modelSrcForCard; // store model + angle source
+
 
           const deleteBtn = document.createElement("button");
           deleteBtn.className = "delete-btn";
@@ -173,7 +292,7 @@ window.addEventListener("DOMContentLoaded", () => {
           optionTheme.textContent = `Option - ${card.dataset.id}   Theme - ${title}`;
 
           const cardModelViewer = document.createElement("model-viewer");
-          cardModelViewer.src = modelSrc;
+          cardModelViewer.src = modelSrcForCard || modelSrc;  // use card’s own model src
           cardModelViewer.setAttribute("camera-controls", "");
           cardModelViewer.setAttribute("rotate", "null");
           cardModelViewer.setAttribute("exposure", "1");
@@ -182,7 +301,9 @@ window.addEventListener("DOMContentLoaded", () => {
           cardModelViewer.setAttribute("disable-pan", "");
           cardModelViewer.setAttribute("ar", "");
           cardModelViewer.setAttribute("interaction-prompt", "none");
-          cardModelViewer.setAttribute("camera-orbit", "-540.9deg 84.49deg 0.4649m");
+          // Use current rotation state
+          const currentRotationY = baseRotationY + currentScrollRotation;
+          cardModelViewer.setAttribute("camera-orbit", `${currentRotationY}deg 84.49deg 0.4649m`);
           cardModelViewer.setAttribute("field-of-view", "33deg");
           cardModelViewer.style.width = "150px";
           cardModelViewer.style.height = "150px";
@@ -270,7 +391,8 @@ window.addEventListener("DOMContentLoaded", () => {
           const reader = new FileReader();
           reader.onload = async (event) => {
             const textureDataURL = event.target.result;
-            const card = createRenderedCard(textureDataURL, title, topMaterialColor, backgroundColor);
+            const currentModelSrc = mainModelViewer.getAttribute("src"); // current model+angle
+            const card = createRenderedCard(textureDataURL, title, topMaterialColor, backgroundColor, currentModelSrc);
             renderedImages.appendChild(card);
             renderedModels.push(card);
             card.classList.add("selected");
@@ -311,26 +433,310 @@ window.addEventListener("DOMContentLoaded", () => {
           reader.readAsDataURL(file);
         });
 
-        selectAllBtn.addEventListener("click", () => {
-          const allCards = document.querySelectorAll(".rendered-card");
-          renderedModels = [];
-          allCards.forEach(card => {
-            card.classList.add("selected");
-            card.querySelector(".selection-checkbox").checked = true;
-            renderedModels.push(card);
-          });
-          updateSelectionInfo();
+        // Lid color picker via image
+        document.getElementById("topColorImg").addEventListener("click", function() {
+          document.getElementById("topColor").click();
+        });
+        document.getElementById("topColor").addEventListener("input", function(e) {
+          const pickedColor = e.target.value;
+          const topMat = modelViewer.model?.materials?.find(m => m.name === TopmaterialName);
+          if (topMat) {
+            const rgb = hexToRgbArray(pickedColor);
+            topMat.pbrMetallicRoughness.setBaseColorFactor([...rgb, 1]);
+          }
         });
 
-        deselectAllBtn.addEventListener("click", () => {
-          const allCards = document.querySelectorAll(".rendered-card");
-          renderedModels = [];
-          allCards.forEach(card => {
-            card.classList.remove("selected");
-            card.querySelector(".selection-checkbox").checked = false;
-          });
-          updateSelectionInfo();
+        // BG color picker via image
+        document.getElementById("bgColorImg").addEventListener("click", function() {
+          document.getElementById("bgColor").click();
         });
+        document.getElementById("bgColor").addEventListener("input", function(e) {
+          modelbg.style.backgroundColor = e.target.value;
+        });
+
+        const selectAllToggle = document.getElementById("selectAllToggle");
+
+selectAllToggle.addEventListener("change", () => {
+  const allCards = document.querySelectorAll(".rendered-card");
+  renderedModels = [];
+
+  if (selectAllToggle.checked) {
+    allCards.forEach(card => {
+      card.classList.add("selected");
+      const checkbox = card.querySelector(".selection-checkbox");
+      if (checkbox) checkbox.checked = true;
+      renderedModels.push(card);
+    });
+  } else {
+    allCards.forEach(card => {
+      card.classList.remove("selected");
+      const checkbox = card.querySelector(".selection-checkbox");
+      if (checkbox) checkbox.checked = false;
+    });
+  }
+
+  updateSelectionInfo();
+});
+
+renderedImages.addEventListener("change", (event) => {
+  if (event.target.classList.contains("selection-checkbox")) {
+    const allCheckboxes = renderedImages.querySelectorAll(".selection-checkbox");
+    const allChecked = Array.from(allCheckboxes).every(cb => cb.checked);
+
+    selectAllToggle.checked = allChecked;
+
+    const card = event.target.closest(".rendered-card");
+    if (card) {
+      if (event.target.checked) {
+        card.classList.add("selected");
+        if (!renderedModels.includes(card)) {
+          renderedModels.push(card);
+        }
+      } else {
+        card.classList.remove("selected");
+        renderedModels = renderedModels.filter(c => c !== card);
+      }
+    }
+
+    updateSelectionInfo();
+  }
+});
+
+
+// Custom logo upload preview and storing base64 data for first page
+
+customLogoInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = event => {
+      customLogoPreview.src = event.target.result;
+      customLogoPreview.style.display = 'block';
+      // Save base64 for use on first page in PDF export
+      customLogoPreview.dataset.preview = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// Selected logo source for pages except first and last
+window.selectedLogoSrc = null;
+
+const logoSelectionContainer = document.getElementById('logoSelection');
+logoSelectionContainer.addEventListener('click', event => {
+  if (event.target.classList.contains('selectable-logo')) {
+    // Remove selection from all logos
+    document.querySelectorAll('.selectable-logo').forEach(el => el.classList.remove('selected'));
+
+    // Add selection to clicked logo
+    event.target.classList.add('selected');
+
+    // Store selected logo src globally
+    window.selectedLogoSrc = event.target.src;
+  }
+});
+
+const clearAllBtn = document.getElementById('clearAllBtn');
+const renderedImagesContainer = document.getElementById('renderedImages');
+
+// Function to disable or enable the Clear All button based on the rendered images
+function toggleClearButtonState() {
+  if (window.renderedModels && window.renderedModels.length === 0) {
+    clearAllBtn.disabled = true; // Disable button if no models are rendered
+    clearAllBtn.style.cursor = "none";
+  } else {
+    clearAllBtn.disabled = false; // Enable button if there are rendered models
+  }
+}
+
+// Add event listener to the "Clear All" button
+clearAllBtn.addEventListener('click', () => {
+  // Ask for user confirmation before clearing
+  const confirmClear = confirm('Are you sure you want to clear all rendered models?');
+
+  if (confirmClear) {
+    // Clear the renderedModels array if it exists globally
+    if (window.renderedModels) {
+      window.renderedModels.length = 0;
+    }
+
+    // Clear the UI container showing rendered models
+    renderedImagesContainer.innerHTML = '';
+
+    // Optional: Reset other relevant UI or state here
+    console.log('Cleared all rendered models');
+
+    // Show an alert to confirm clearing
+    alert('All rendered models have been cleared!');
+
+    // Disable the button after clearing
+    toggleClearButtonState();
+  } else {
+    console.log('Clearing action was canceled');
+  }
+});
+
+// Call the function to initialize the button state when the page loads
+toggleClearButtonState();
+
+
+
+const models = [
+  {
+    name: '500ml Model',
+    frontSrc: './assets/Model_Export/500ml Round A-1 .glb',
+    angles: [
+      { name: 'Front', src: './assets/Model_Export/500ml Round A-1 .glb', cameraOrbit: '0deg 75deg 0.3644m' },
+      { name: 'Side',  src: './assets/Model_Export/500ml Round A-2 .glb', cameraOrbit: '90deg 90deg 0.5m' },
+      { name: 'Back',  src: './assets/Model_Export/500ml Round A-3 .glb', cameraOrbit: '180deg 90deg 0.5m' }
+    ]
+  },
+  {
+    name: '250ml Model',
+    frontSrc: './assets/Model_Export/250  SB A-1.glb',
+    angles: [
+      { name: 'Front', src: './assets/Model_Export/250  SB A-1.glb', cameraOrbit: '0deg 90deg 0.5m' },
+      { name: 'Side',  src: './assets/Model_Export/250  SB A-2.glb', cameraOrbit: '90deg 90deg 0.5m' },
+      { name: 'Back',  src: './assets/Model_Export/250  SB A-3.glb', cameraOrbit: '180deg 90deg 0.5m' }
+    ]
+  }
+];
+
+
+
+
+const angleIcons = {
+  Front: 'https://placehold.co/600x400?text=Front',
+  Side:  'https://placehold.co/600x400?text=Side',
+  Back:  'https://placehold.co/600x400?text=Back'
+};
+
+
+
+const modelContainer = document.getElementById('modelcardContainer');
+const angleContainer = document.getElementById('angleCardContainer');
+const mainModelViewer = document.getElementById('modelViewer');
+
+let selectedModelIndex = null;
+let selectedAngleIndex = null;
+
+function renderModels() {
+  modelContainer.innerHTML = '';
+  models.forEach((model, i) => {
+    const modelCard = document.createElement('div');
+    modelCard.style.cursor = 'pointer';
+    modelCard.style.padding = '10px';
+    modelCard.style.marginBottom = '5px';
+    modelCard.style.border = '1px solid #ccc';
+    modelCard.style.borderRadius = '5px';
+    modelCard.style.textAlign = 'center';
+    modelCard.style.width = "140px";   // 🔥 each card width
+    modelCard.style.boxSizing = "border-box";
+
+    // 🔥 Use <model-viewer> instead of image
+    const mv = document.createElement('model-viewer');
+    mv.src = model.frontSrc;        // always load front angle
+    mv.style.width = "auto";
+    mv.style.height = "100px";
+    mv.setAttribute("disable-tap", "");
+    mv.setAttribute("disable-pan", "");
+    mv.setAttribute("camera-orbit", model.angles[0].cameraOrbit); // Set default camera orbit (Front)
+    mv.setAttribute("field-of-view", "25deg");
+    mv.setAttribute("interaction-prompt", "none");
+    mv.setAttribute("shadow-intensity", "0.5");
+    mv.setAttribute("exposure", "1");
+
+    const label = document.createElement('div');
+    label.textContent = model.name;
+    label.style.fontSize = "14px";
+    label.style.fontWeight = "600";
+    label.style.marginTop = "5px";
+
+    modelCard.appendChild(mv);
+    modelCard.appendChild(label);
+
+    modelCard.addEventListener('click', () => {
+      selectedModelIndex = i;
+      selectedAngleIndex = 0; // always default to Front
+
+      highlightSelected(modelContainer, selectedModelIndex);
+      renderAngles();                     // re-render angle cards
+      highlightSelected(angleContainer, 0); // 🔥 highlight "Front"
+      updateMainViewer();                 // load Front .glb immediately
+    });
+
+    modelContainer.appendChild(modelCard);
+  });
+}
+
+
+
+
+function renderAngles() {
+  angleContainer.innerHTML = '';
+
+  // Always render 3 angle cards
+  const defaultAngles = ['Front', 'Side', 'Back'];
+  defaultAngles.forEach((name, i) => {
+    const angleCard = document.createElement('div');
+    angleCard.style.cursor = 'pointer';
+    angleCard.style.border = '1px solid #ccc';
+    angleCard.style.borderRadius = '5px';
+    angleCard.style.padding = '8px';
+    angleCard.style.display = 'inline-block';
+    angleCard.style.margin = '0 20px ';
+    angleCard.style.minWidth = '80px';
+    angleCard.style.textAlign = 'center';
+
+    // 🔥 Use shared icons
+    const img = document.createElement('img');
+    img.src = angleIcons[name];
+    img.alt = name;
+    img.style.width = "60%";
+    img.style.height = "60%";
+    img.style.objectFit = "cover";
+    img.style.display = "block";
+    img.style.margin = "0 auto 5px";
+
+    const label = document.createElement('div');
+    label.textContent = name;
+    label.style.fontSize = "12px";
+    label.style.textAlign = "center";
+
+    angleCard.appendChild(img);
+    angleCard.appendChild(label);
+
+    angleCard.addEventListener('click', () => {
+      if (selectedModelIndex !== null) {   // only update if model selected
+        selectedAngleIndex = i;
+        highlightSelected(angleContainer, selectedAngleIndex);
+        updateMainViewer();
+      } else {
+        alert("Please select a model first!");
+      }
+    });
+
+    angleContainer.appendChild(angleCard);
+  });
+}
+
+function updateMainViewer() {
+  if (selectedModelIndex === null || selectedAngleIndex === null) return;
+
+  const selectedAngle = models[selectedModelIndex].angles[selectedAngleIndex];
+  mainModelViewer.setAttribute('src', selectedAngle.src);
+  mainModelViewer.setAttribute('camera-orbit', selectedAngle.cameraOrbit);
+}
+
+function highlightSelected(container, index) {
+  Array.from(container.children).forEach((child, i) => {
+    child.style.borderColor = i === index ? 'green' : '#ccc';
+  });
+}
+
+// Initialize UI
+renderModels();
+renderAngles(); // 🔥 show angle list immediately
 
         // Custom logo handling
         if (customLogoInput) {
@@ -352,11 +758,11 @@ window.addEventListener("DOMContentLoaded", () => {
         }
 
         // --- PDF-specific model viewer creation ---
-        async function createPDFModelViewer(textureDataURL, topMaterialColor = null, customSize = 800) {
+        async function createPDFModelViewer(modelSrcForCard, textureDataURL, topMaterialColor = null, customSize = 800) {
           console.log("Creating PDF model viewer...");
           
           const pdfModelViewer = document.createElement("model-viewer");
-          pdfModelViewer.src = modelSrc;
+          pdfModelViewer.src = modelSrcForCard || modelSrc;
           pdfModelViewer.setAttribute("camera-orbit", "-540.9deg 84.49deg 0.4649m");
           pdfModelViewer.setAttribute("disable-tap", "");
           pdfModelViewer.setAttribute("disable-pan", "");
@@ -452,6 +858,12 @@ window.addEventListener("DOMContentLoaded", () => {
           console.log("PDF Export started");
           console.log(`Found ${renderedModels.length} selected models to export`);
 
+            if (!window.selectedLogoSrc) {
+            alert("Please select a logo for the PDF (except the 1st and last pages).");
+            loadingOverlay.style.display = "none";
+            return;
+          }
+
           try {
             const { jsPDF } = window.jspdf;
             if (!jsPDF) {
@@ -545,8 +957,9 @@ window.addEventListener("DOMContentLoaded", () => {
             const contentCenterY = pageHeight / 2;
             const pdfModelSize = 800;
 
-            const terraLogo = new Image();
-            terraLogo.src = "./assets/Logo/terratechpacks.png";
+           const terraLogo = new Image();
+            terraLogo.src = window.selectedLogoSrc || "./assets/Logo/terratechpacks.png";
+
 
             await Promise.race([
               new Promise((res) => (terraLogo.onload = res)),
@@ -561,6 +974,7 @@ window.addEventListener("DOMContentLoaded", () => {
               const textureDataURL = card.dataset.textureDataUrl;
               const topMaterialColor = card.dataset.topMaterialColor || "#ffffff";
               const backgroundColor = card.dataset.backgroundColor || "#f5d2da";
+              const modelSrcForCard = card.dataset.modelSrc;
 
               console.log(
                 `Card ${i + 1}: ${modelTitle}, has texture: ${!!textureDataURL}, top color: ${topMaterialColor}, bg color: ${backgroundColor}`
@@ -609,6 +1023,7 @@ window.addEventListener("DOMContentLoaded", () => {
               if (textureDataURL) {
                 try {
                   const result = await createPDFModelViewer(
+                    modelSrcForCard,   // pass stored model+angle
                     textureDataURL,
                     topMaterialColor,
                     pdfModelSize
@@ -748,7 +1163,25 @@ window.addEventListener("DOMContentLoaded", () => {
           }
         });
 
+        renderedImages.addEventListener('wheel', function(e) {
+        if (e.deltaY !== 0) {
+          e.preventDefault();
+          renderedImages.scrollBy({
+            left: e.deltaY,
+            behavior: 'smooth'
+          });
+        }
+      }, { passive: false });
+
+
         // Initialize
         checkFormValidity();
         updateSelectionInfo();
+
+        // Add helpful instructions
+        console.log("🔄 Model Rotation Controls:");
+        console.log("• Mouse wheel / trackpad scroll to rotate");
+        console.log("• Touch and drag on mobile");
+        console.log("• Arrow keys (Left/Right) for precise control");
+        console.log("• Press 'R' to reset rotation");
       });
